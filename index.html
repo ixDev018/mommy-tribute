@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>In Loving Memory of Mommy Lucia</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Bebas+Neue&display=swap');
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111;
+    --border: #222;
+    --accent: #e8cc8a;
+    --accent2: #ff4747;
+    --text: #f0f0f0;
+    --muted: #666;
+    --gold: #c9a84c;
+    --gold-light: #e8d5a3;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: rgba(0,0,0,0.55);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  /* =====================
+     VIDEO CARD
+  ===================== */
+  .card {
+    width: min(700px, 100%);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    position: relative;
+    z-index: 1;
+    /* opacity starts at 0 — JS fades it in after player ready */
+    opacity: 0;
+    transform: translateY(24px);
+    /* transition handles BOTH entry fade-in AND exit fade-out */
+    transition: opacity 1.2s ease, transform 1.2s ease;
+  }
+
+  .card.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .card.vanish {
+    opacity: 0;
+    transform: scale(0.95) translateY(16px);
+    pointer-events: none;
+  }
+
+  .card-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .r { background: var(--accent2); }
+  .y { background: var(--accent); }
+  .g { background: #47ff9c; }
+
+  .header-title {
+    margin-left: auto;
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .video-wrap {
+    position: relative;
+    padding-bottom: 56.25%;
+    background: #000;
+  }
+
+  #player {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Fallback — hidden until needed */
+  .fallback {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    background: #000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+  }
+
+  .fallback.show {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .play-ring {
+    width: 76px; height: 76px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    animation: rpulse 1.6s ease-in-out infinite;
+  }
+
+  @keyframes rpulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(232,204,138,0.4); }
+    50%      { box-shadow: 0 0 0 14px rgba(232,204,138,0); }
+  }
+
+  .play-icon { font-size: 26px; margin-left: 4px; }
+
+  .fallback-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+  }
+
+  .fallback-sub {
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .card-footer {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .badge {
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .live {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  .pulse {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.3; transform: scale(0.6); }
+  }
+
+  /* =====================
+     TRIBUTE SCREEN
+  ===================== */
+  .tribute {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 1.4s ease;
+  }
+
+  .tribute.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .tribute-bg {
+    position: absolute;
+    inset: 0;
+    background-image: url('bg.png');
+    background-size: cover;
+    background-position: center top;
+  
+  }
+
+  .tribute-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      rgba(0,0,0,0.3) 0%,
+      rgba(0,0,0,0.05) 40%,
+      rgba(0,0,0,0.65) 100%
+    );
+  }
+
+  .tribute-bg-label {
+    position: absolute;
+    bottom: 16px; left: 0; right: 0;
+    text-align: center;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: rgba(255,255,255,0.08);
+    text-transform: uppercase;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .tribute-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 40px 32px;
+    max-width: 520px;
+    width: 100%;
+  }
+
+  .cross       { font-size: 24px; color: var(--gold); opacity: 0; margin-bottom: 20px; }
+  .in-loving   { font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 300; font-size: 13px; letter-spacing: 0.3em; color: var(--gold-light); opacity: 0; margin-bottom: 22px; text-transform: uppercase; }
+  .portrait-wrap {
+    opacity: 0;
+    margin-bottom: 22px;
+    position: relative;
+    display: inline-block;
+  }
+  .portrait-img {
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center top;
+    border: 2px solid var(--gold);
+    box-shadow: 0 0 0 6px rgba(201,168,76,0.15), 0 8px 40px rgba(0,0,0,0.7);
+    display: block;
+  }
+  .name        { font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: clamp(32px, 7vw, 52px); color: #fff; opacity: 0; letter-spacing: 0.04em; margin-bottom: 8px; text-shadow: 0 2px 30px rgba(0,0,0,0.9); line-height: 1.1; }
+  .dates       { font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 0.3em; color: var(--gold); opacity: 0; margin-bottom: 30px; }
+  .divider     { width: 70px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); opacity: 0; margin-bottom: 30px; }
+  .quote       { font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 300; font-size: clamp(15px, 3vw, 19px); color: rgba(255,255,255,0.8); opacity: 0; line-height: 1.8; margin-bottom: 10px; }
+  .quote-attr  { font-family: 'Cormorant Garamond', serif; font-size: 12px; letter-spacing: 0.15em; color: var(--gold); opacity: 0; margin-bottom: 40px; }
+
+  .replay-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(0,0,0,0.55);
+    border: 1px solid rgba(201,168,76,0.6);
+    color: var(--gold-light);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    padding: 13px 28px;
+    cursor: pointer;
+    opacity: 0;
+    transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+  }
+
+  .replay-btn:hover { background: var(--gold); border-color: var(--gold); color: #0a0a0a; }
+
+  /* Staggered fade-ins — triggered when .active is added */
+  .tribute.active .cross      { animation: fadeUp 0.8s ease 0.5s  forwards; }
+  .tribute.active .in-loving  { animation: fadeUp 0.8s ease 1.0s  forwards; }
+  .tribute.active .portrait-wrap { animation: fadeUp 0.9s ease 1.3s forwards; }
+  .tribute.active .name       { animation: fadeUp 1.0s ease 1.7s  forwards; }
+  .tribute.active .dates      { animation: fadeUp 0.8s ease 1.9s  forwards; }
+  .tribute.active .divider    { animation: fadeIn 0.8s ease 2.3s  forwards; }
+  .tribute.active .quote      { animation: fadeUp 0.9s ease 2.7s  forwards; }
+  .tribute.active .quote-attr { animation: fadeUp 0.7s ease 3.2s  forwards; }
+  .tribute.active .replay-btn { animation: fadeUp 0.7s ease 3.7s  forwards; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  #site-bg {
+  /* Adds a smooth fade for the blur and darken */
+  transition: filter 1.3s ease, transform 1.3s ease !important;
+}
+
+#site-bg.dimmed {
+  /* Blurs the background and darkens it */
+  filter: blur(10px) brightness(0.3) !important;
+  transform: scale(1.05); 
+}
+</style>
+</head>
+<body>
+
+<!-- BACKGROUND -->
+<div id="site-bg" style="
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-image: url('bg.png');
+  background-size: cover;
+  background-position: center;
+  transition: filter 1.4s ease;
+"></div>
+<div id="site-bg-overlay" style="position:fixed;inset:0;z-index:0;pointer-events:none;transition:opacity 1.4s ease;"></div>
+
+<!-- Page background (always visible) -->
+<div class="page-bg" id="page-bg"></div>
+<div class="page-bg-overlay" id="page-bg-overlay"></div>
+
+<!-- VIDEO CARD -->
+<div class="card" id="card">
+  <div class="card-header">
+    <div class="dot r"></div>
+    <div class="dot y"></div>
+    <div class="dot g"></div>
+    <div class="header-title" id="header-title">Now Playing</div>
+  </div>
+  <div class="video-wrap">
+    <div id="player"></div>
+    <div class="fallback" id="fallback" onclick="forcePlay()">
+      <div class="play-ring"><span class="play-icon">▶</span></div>
+      <div class="fallback-label">Play with Sound</div>
+      <div class="fallback-sub">Tap once · sound on</div>
+    </div>
+  </div>
+  <div class="card-footer">
+    <span class="badge">In Loving Memory</span>
+    <div class="live" id="live-badge"><div class="pulse"></div> Loading</div>
+  </div>
+</div>
+
+<!-- TRIBUTE SCREEN -->
+<div class="tribute" id="tribute">
+  <div class="tribute-bg-label"></div>
+  <div class="tribute-content">
+    <div class="cross">✝</div>
+    <div class="in-loving">In Loving Memory of</div>
+    <div class="portrait-wrap">
+      <img class="portrait-img" src="Mommy.png" alt="Mommy Lucia" />
+    </div>
+    <div class="name">Mommy Lucia</div>
+    <div class="dates">December 12, 1954 &nbsp;·&nbsp; March 18, 2021</div>
+    <div class="divider"></div>
+    <div class="quote">"Those we love don't go away,<br>they walk beside us every day."</div>
+    <div class="quote-attr">— Forever in our hearts</div>
+    <button class="replay-btn" onclick="replayVideo()">↺ &nbsp; Watch Again</button>
+  </div>
+</div>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+  var player;
+  var soundOn = false;
+  var fallbackTimer = null;
+
+  function onYouTubeIframeAPIReady() {
+    player = new YT.Player('player', {
+      videoId: 'oKfiAsdpqIg',
+      playerVars: {
+        autoplay: 1,
+        mute: 1,          // must start muted for autoplay to work
+        rel: 0,
+        modestbranding: 1,
+        color: 'white',
+        enablejsapi: 1,
+        playsinline: 1    // important for iOS
+      },
+      events: {
+        onReady: onPlayerReady,
+        onStateChange: onPlayerStateChange
+      }
+    });
+  }
+
+  function onPlayerReady(event) {
+    // Fade card in now that player is ready
+    document.getElementById('card').classList.add('visible');
+
+    // Start playing (muted — browser allows this)
+    event.target.playVideo();
+
+    // Attempt unmute immediately after a short settle time
+    attemptUnmute(400);
+
+    // If still muted after 2.5s, show the tap fallback
+    fallbackTimer = setTimeout(function() {
+      if (!soundOn) {
+        document.getElementById('fallback').classList.add('show');
+        setLive('Tap to Play');
+      }
+    }, 2500);
+  }
+
+  function attemptUnmute(delay) {
+    setTimeout(function() {
+      if (soundOn) return;
+      try {
+        player.unMute();
+        player.setVolume(100);
+        // Verify it actually unmuted
+        if (!player.isMuted()) {
+          soundOn = true;
+          clearTimeout(fallbackTimer);
+          document.getElementById('fallback').classList.remove('show');
+          setLive('Playing');
+        } else {
+          // Try again slightly later
+          attemptUnmute(600);
+        }
+      } catch(e) {
+        attemptUnmute(600);
+      }
+    }, delay);
+  }
+
+  function onPlayerStateChange(event) {
+    // PLAYING — try unmute if not done yet
+    if (event.data === YT.PlayerState.PLAYING && !soundOn) {
+      attemptUnmute(200);
+    }
+    // ENDED — trigger tribute
+    if (event.data === YT.PlayerState.ENDED) {
+      showTribute();
+    }
+  }
+
+  function forcePlay() {
+    // User tapped — guaranteed user gesture, unmute will work
+    try {
+      player.unMute();
+      player.setVolume(100);
+      player.playVideo();
+    } catch(e) {}
+    soundOn = true;
+    clearTimeout(fallbackTimer);
+    document.getElementById('fallback').classList.remove('show');
+    setLive('Playing');
+  }
+
+  function showTribute() {
+    
+    try { player.stopVideo(); } catch(e) {}
+
+    // Dim + blur the background overlay
+    document.getElementById('page-bg-overlay').classList.add('dimmed');
+
+    // Fade card out
+    var card = document.getElementById('card');
+    card.classList.add('vanish');
+
+    // ADD THIS: Trigger the background blur & darken
+    document.getElementById('site-bg').classList.add('dimmed');
+
+    // After fade completes, hide card and show tribute
+    setTimeout(function() {
+      card.style.display = 'none';
+      document.getElementById('tribute').classList.add('active');
+    }, 1300);
+  }
+
+  function replayVideo() {
+    // Reset tribute animation elements
+    document.querySelectorAll('.cross,.in-loving,.name,.dates,.divider,.quote,.quote-attr,.replay-btn')
+      .forEach(function(el) {
+        el.style.animation = 'none';
+        void el.offsetHeight;
+        el.style.animation = '';
+      });
+
+    // Remove dim/blur from background
+    document.getElementById('page-bg-overlay').classList.remove('dimmed');
+
+    // Hide tribute
+    document.getElementById('tribute').classList.remove('active');
+    
+
+    // Restore & show card
+    var card = document.getElementById('card');
+    card.style.display = '';
+    setTimeout(function() {
+      card.classList.remove('vanish');
+    }, 30);
+
+    soundOn = true;
+    setLive('Playing');
+
+    try {
+      player.seekTo(0);
+      player.unMute();
+      player.setVolume(100);
+      player.playVideo();
+    } catch(e) {}
+  }
+
+  function setLive(text) {
+    var badge = document.getElementById('live-badge');
+    if (text === '🕊️') {
+      badge.innerHTML = '<span style="font-size:14px">🕊️</span>';
+    } else {
+      badge.innerHTML = '<div class="pulse"></div> ' + text;
+    }
+  }
+</script>
+</body>
+</html>
