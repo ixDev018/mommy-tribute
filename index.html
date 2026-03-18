@@ -203,6 +203,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     opacity: 0;
     pointer-events: none;
     transition: opacity 1.4s ease;
@@ -253,22 +255,23 @@
     flex-direction: column;
     align-items: center;
     text-align: center;
-    padding: 40px 32px;
+    padding: clamp(24px, 6vw, 48px) clamp(20px, 6vw, 32px);
     max-width: 520px;
     width: 100%;
+    margin: auto;
   }
 
-  .cross       { font-size: 24px; color: var(--gold); opacity: 0; margin-bottom: 20px; }
-  .in-loving   { font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 300; font-size: 13px; letter-spacing: 0.3em; color: var(--gold-light); opacity: 0; margin-bottom: 22px; text-transform: uppercase; }
+  .cross       { font-size: 22px; color: var(--gold); opacity: 0; margin-bottom: 14px; }
+  .in-loving   { font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 300; font-size: clamp(9px, 2.8vw, 13px); letter-spacing: 0.22em; color: var(--gold-light); opacity: 0; margin-bottom: 16px; text-transform: uppercase; }
   .portrait-wrap {
     opacity: 0;
-    margin-bottom: 22px;
+    margin-bottom: 16px;
     position: relative;
     display: inline-block;
   }
   .portrait-img {
-    width: 130px;
-    height: 130px;
+    width: clamp(88px, 24vw, 130px);
+    height: clamp(88px, 24vw, 130px);
     border-radius: 50%;
     object-fit: cover;
     object-position: center top;
@@ -276,11 +279,11 @@
     box-shadow: 0 0 0 6px rgba(201,168,76,0.15), 0 8px 40px rgba(0,0,0,0.7);
     display: block;
   }
-  .name        { font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: clamp(32px, 7vw, 52px); color: #fff; opacity: 0; letter-spacing: 0.04em; margin-bottom: 8px; text-shadow: 0 2px 30px rgba(0,0,0,0.9); line-height: 1.1; }
-  .dates       { font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 0.3em; color: var(--gold); opacity: 0; margin-bottom: 30px; }
-  .divider     { width: 70px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); opacity: 0; margin-bottom: 30px; }
-  .quote       { font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 300; font-size: clamp(15px, 3vw, 19px); color: rgba(255,255,255,0.8); opacity: 0; line-height: 1.8; margin-bottom: 10px; }
-  .quote-attr  { font-family: 'Cormorant Garamond', serif; font-size: 12px; letter-spacing: 0.15em; color: var(--gold); opacity: 0; margin-bottom: 40px; }
+  .name        { font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: clamp(26px, 9vw, 52px); color: #fff; opacity: 0; letter-spacing: 0.04em; margin-bottom: 8px; text-shadow: 0 2px 30px rgba(0,0,0,0.9); line-height: 1.1; }
+  .dates       { font-family: 'Space Mono', monospace; font-size: clamp(7px, 2vw, 10px); letter-spacing: 0.12em; color: var(--gold); opacity: 0; margin-bottom: 20px; line-height: 1.9; }
+  .divider     { width: 70px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); opacity: 0; margin-bottom: 20px; }
+  .quote       { font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 300; font-size: clamp(13px, 4vw, 19px); color: rgba(255,255,255,0.8); opacity: 0; line-height: 1.75; margin-bottom: 10px; }
+  .quote-attr  { font-family: 'Cormorant Garamond', serif; font-size: clamp(10px, 2.5vw, 12px); letter-spacing: 0.15em; color: var(--gold); opacity: 0; margin-bottom: 28px; }
 
   .replay-btn {
     display: inline-flex;
@@ -290,13 +293,21 @@
     border: 1px solid rgba(201,168,76,0.6);
     color: var(--gold-light);
     font-family: 'Space Mono', monospace;
-    font-size: 10px;
+    font-size: clamp(8px, 2.2vw, 10px);
     letter-spacing: 0.25em;
     text-transform: uppercase;
-    padding: 13px 28px;
+    padding: clamp(10px, 3vw, 13px) clamp(18px, 5vw, 28px);
     cursor: pointer;
     opacity: 0;
     transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+  }
+
+  .dates-sep { display: inline; }
+
+  @media (max-width: 400px) {
+    .dates-sep { display: block; height: 0; visibility: hidden; }
+    .dates { line-height: 2.2; }
+    body { padding: 12px; }
   }
 
   .replay-btn:hover { background: var(--gold); border-color: var(--gold); color: #0a0a0a; }
@@ -383,7 +394,7 @@
       <img class="portrait-img" src="Mommy.png" alt="Mommy Lucia" />
     </div>
     <div class="name">Mommy Lucia</div>
-    <div class="dates">December 12, 1954 &nbsp;·&nbsp; March 18, 2021</div>
+    <div class="dates">December 12, 1954 <span class="dates-sep">&nbsp;·&nbsp;</span> March 18, 2021</div>
     <div class="divider"></div>
     <div class="quote">"Those we love don't go away,<br>they walk beside us every day."</div>
     <div class="quote-attr">— Forever in our hearts</div>
